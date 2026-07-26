@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+
 import '../models/poem_model.dart';
 import '../widgets/animated_background.dart';
 
@@ -15,30 +16,16 @@ class PoemYouTubePage extends StatefulWidget {
 
 class _PoemYouTubePageState extends State<PoemYouTubePage>
     with SingleTickerProviderStateMixin {
-  late YoutubePlayerController _ytController;
-  late AnimationController _bgController;
-  bool _isPlayerReady = false;
+  YoutubePlayerController? _ytController;
+  late final AnimationController _bgController;
+  late final String _videoId;
   bool _hasError = false;
+  bool _isFullScreen = false;
 
   @override
   void initState() {
     super.initState();
-
-    final videoId = YoutubePlayer.convertUrlToId(widget.poem.videoId) ?? widget.poem.videoId;
-
-    _ytController = YoutubePlayerController(
-      initialVideoId: videoId,
-      flags: const YoutubePlayerFlags(
-        autoPlay: true,
-        mute: false,
-        enableCaption: false,
-        hideControls: false,
-        controlsVisibleAtStart: true,
-        forceHD: false,
-        showLiveFullscreenButton: false,
-      ),
-    )
-      ..addListener(_onPlayerStateChange);
+    _videoId = _extractVideoId(widget.poem.videoId);
 
     _bgController = AnimationController(
       duration: const Duration(seconds: 20),
@@ -51,58 +38,62 @@ class _PoemYouTubePageState extends State<PoemYouTubePage>
         statusBarIconBrightness: Brightness.light,
       ),
     );
-  }
 
-  void _onPlayerStateChange() {
-    if (!mounted) return;
-
-    if (_ytController.value.isReady && !_isPlayerReady) {
-      setState(() {
-        _isPlayerReady = true;
-      });
-    }
-
-    if (_ytController.value.hasError) {
-      setState(() {
-        _hasError = true;
-      });
-    }
-
-    if (_ytController.value.isFullScreen) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    } else {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      SystemChrome.setSystemUIOverlayStyle(
-        const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.light,
-        ),
-      );
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 260), _createPlayer);
+    });
   }
 
   @override
   void dispose() {
-    _ytController.removeListener(_onPlayerStateChange);
-    _ytController.dispose();
     _bgController.dispose();
+    _ytController?.close();
     super.dispose();
+  }
+
+  String _extractVideoId(String source) {
+    final videoUri = Uri.tryParse(source);
+    if (videoUri != null && videoUri.host.contains('youtube.com')) {
+      return videoUri.queryParameters['v'] ?? source;
+    }
+    if (videoUri != null && videoUri.host.contains('youtu.be')) {
+      return videoUri.pathSegments.isNotEmpty
+          ? videoUri.pathSegments.first
+          : source;
+    }
+    return source;
+  }
+
+  void _createPlayer() {
+    if (!mounted || _ytController != null) return;
+    setState(() {
+      _ytController = YoutubePlayerController.fromVideoId(
+        videoId: _videoId,
+        autoPlay: true,
+        params: const YoutubePlayerParams(
+          mute: false,
+          showControls: true,
+          showFullscreenButton: true,
+        ),
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: !_ytController.value.isFullScreen,
+    final controller = _ytController;
+    final page = PopScope(
+      canPop: !_isFullScreen,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _ytController.value.isFullScreen) {
-          _ytController.toggleFullScreenMode();
+        if (!didPop && _isFullScreen) {
+          controller?.exitFullScreen();
         }
       },
       child: AnimatedBackground(
         controller: _bgController,
         child: OrientationBuilder(
           builder: (context, orientation) {
-            final isLandscape = orientation == Orientation.landscape;
+            _isFullScreen = orientation == Orientation.landscape;
 
             return Scaffold(
               extendBodyBehindAppBar: true,
@@ -110,72 +101,13 @@ class _PoemYouTubePageState extends State<PoemYouTubePage>
               body: SafeArea(
                 child: Column(
                   children: [
-                    if (!isLandscape)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 8,
-                          horizontal: 8,
-                        ),
-                        child: Stack(
-                          children: [
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: IconButton(
-                                icon: const Icon(
-                                  Icons.arrow_back,
-                                  color: Colors.deepPurple,
-                                  size: 28,
-                                ),
-                                onPressed: () => Navigator.pop(context),
-                              ),
-                            ),
-                            Align(
-                              alignment: Alignment.center,
-                              child: Text(
-                                widget.poem.title,
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.deepPurple,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
+                    if (!_isFullScreen) _PoemHeader(poem: widget.poem),
                     Expanded(
                       child: Center(
-                        child: _hasError
-                            ? _buildErrorWidget()
-                            : YoutubePlayerBuilder(
-                                player: YoutubePlayer(
-                                  controller: _ytController,
-                                  showVideoProgressIndicator: true,
-                                  progressIndicatorColor: Colors.redAccent,
-                                  onReady: () {
-                                    setState(() {
-                                      _isPlayerReady = true;
-                                    });
-                                  },
-                                  onEnded: (metaData) {
-                                    _ytController.seekTo(const Duration(seconds: 0));
-                                  },
-                                ),
-                                builder: (context, player) {
-                                  return AspectRatio(
-                                    aspectRatio: 16 / 9,
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: Colors.black,
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: player,
-                                    ),
-                                  );
-                                },
-                              ),
+                        child:
+                            _hasError
+                                ? _buildErrorWidget()
+                                : _buildPlayerArea(controller),
                       ),
                     ),
                   ],
@@ -184,6 +116,36 @@ class _PoemYouTubePageState extends State<PoemYouTubePage>
             );
           },
         ),
+      ),
+    );
+
+    if (controller == null) return page;
+    return YoutubePlayerControllerProvider(controller: controller, child: page);
+  }
+
+  Widget _buildPlayerArea(YoutubePlayerController? controller) {
+    return AspectRatio(
+      aspectRatio: 16 / 9,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: Colors.black,
+          borderRadius:
+              _isFullScreen ? BorderRadius.zero : BorderRadius.circular(12),
+        ),
+        child:
+            controller == null
+                ? Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(widget.poem.thumbnailPath, fit: BoxFit.cover),
+                    Container(color: Colors.black.withValues(alpha: 0.28)),
+                    const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    ),
+                  ],
+                )
+                : YoutubePlayer(controller: controller),
       ),
     );
   }
@@ -206,11 +168,7 @@ class _PoemYouTubePageState extends State<PoemYouTubePage>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.error_outline,
-            color: Colors.redAccent,
-            size: 64,
-          ),
+          const Icon(Icons.error_outline, color: Colors.redAccent, size: 64),
           const SizedBox(height: 16),
           const Text(
             'Unable to load video',
@@ -224,19 +182,20 @@ class _PoemYouTubePageState extends State<PoemYouTubePage>
           const Text(
             'Please check your internet connection\nand try again',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey,
-            ),
+            style: TextStyle(fontSize: 16, color: Colors.grey),
           ),
           const SizedBox(height: 24),
           ElevatedButton.icon(
             onPressed: () {
               setState(() {
                 _hasError = false;
-                _isPlayerReady = false;
               });
-              _ytController.load(widget.poem.videoId);
+              final controller = _ytController;
+              if (controller == null) {
+                _createPlayer();
+              } else {
+                controller.loadVideoById(videoId: _videoId);
+              }
             },
             icon: const Icon(Icons.refresh),
             label: const Text('Retry'),
@@ -246,6 +205,51 @@ class _PoemYouTubePageState extends State<PoemYouTubePage>
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(30),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PoemHeader extends StatelessWidget {
+  const _PoemHeader({required this.poem});
+
+  final Poem poem;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+      child: Stack(
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              icon: const Icon(
+                Icons.arrow_back,
+                color: Colors.deepPurple,
+                size: 28,
+              ),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+          Align(
+            alignment: Alignment.center,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 52),
+              child: Text(
+                poem.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.deepPurple,
+                ),
+                textAlign: TextAlign.center,
               ),
             ),
           ),

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:learn_play_app/screens/onboarding_screen.dart';
 import '../utils/performance_utils.dart';
@@ -11,16 +10,19 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  bool _didStartInitialization = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didStartInitialization) return;
+    _didStartInitialization = true;
     _initializeApp();
   }
 
   Future<void> _initializeApp() async {
-    // Precache all images during splash screen
     try {
-      await PerformanceUtils.precacheAppImages(context);
+      await PerformanceUtils.precacheHomeImages(context);
     } catch (e) {
       debugPrint('Error precaching images: $e');
     }

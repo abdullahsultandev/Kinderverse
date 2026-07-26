@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:provider/provider.dart';
 import '../providers/audio_provider.dart';
 import '../data/number_data.dart';
@@ -63,7 +64,7 @@ class _NumberScreenState extends State<NumberScreen> {
               Expanded(
                 child: GridView.builder(
                   padding: const EdgeInsets.all(16),
-                  cacheExtent: 500, // Precache items for smoother scrolling
+                  scrollCacheExtent: ScrollCacheExtent.pixels(500),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 3,
                     crossAxisSpacing: 16,

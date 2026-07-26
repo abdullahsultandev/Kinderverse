@@ -103,7 +103,7 @@ class _PremiumButtonState extends State<PremiumButton>
                 boxShadow: [
                   BoxShadow(
                     color: (widget.backgroundColor ?? Colors.deepPurple)
-                        .withOpacity(_isPressed ? 0.2 : 0.3),
+                        .withValues(alpha: _isPressed ? 0.2 : 0.3),
                     blurRadius: _isPressed ? 8 : 12,
                     offset: Offset(0, _isPressed ? 2 : 4),
                   ),

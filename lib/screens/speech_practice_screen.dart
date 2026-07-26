@@ -91,12 +91,20 @@ class _SpeechPracticeScreenState extends State<SpeechPracticeScreen> {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: speechItems.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (ctx, i) {
                     final it = speechItems[i];
                     return ListTile(
                       leading: (it.imageAsset.isNotEmpty)
-                          ? Image.asset(it.imageAsset, width: 48, height: 48, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())
+                          ? Image.asset(
+                              it.imageAsset,
+                              width: 48,
+                              height: 48,
+                              fit: BoxFit.contain,
+                              errorBuilder:
+                                  (context, error, stackTrace) =>
+                                      const SizedBox(),
+                            )
                           : null,
                       title: Text(it.label, style: const TextStyle(fontWeight: FontWeight.w600)),
                       onTap: () {
@@ -126,13 +134,12 @@ class _SpeechPracticeScreenState extends State<SpeechPracticeScreen> {
       body: AnimatedBackground(
         child: SafeArea(
           child: Consumer<SpeechProvider>(builder: (context, sp, _) {
-          // react to provider changes: if a correct result is detected, auto-advance
+          // react to provider changes: if a correct result is detected, play celebration
+          // but do NOT auto-advance — user will tap "Next" to proceed.
           if (sp.lastResultCorrect && !_handledCorrect) {
-            WidgetsBinding.instance.addPostFrameCallback((_) async {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
               _handledCorrect = true;
               _confettiController.play();
-              await Future.delayed(const Duration(seconds: 1));
-              await _advanceToNext();
             });
           }
 
@@ -201,12 +208,10 @@ class _SpeechPracticeScreenState extends State<SpeechPracticeScreen> {
                               ),
                       ),
                       const SizedBox(height: 20),
-                      Text('Say ${_currentLabel}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.deepPurple)),
+                      Text('Say $_currentLabel', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.deepPurple)),
                       const SizedBox(height: 12),
                       if (sp.listening)
                         const Text('Listening...', style: TextStyle(color: Colors.green))
-                      else if (sp.lastRecognized.isNotEmpty)
-                        Text('Heard: "${sp.lastRecognized}"'),
                     ],
                   ),
                 ),
@@ -231,7 +236,7 @@ class _SpeechPracticeScreenState extends State<SpeechPracticeScreen> {
                         decoration: BoxDecoration(
                           color: sp.listening ? Colors.redAccent : Colors.deepPurple,
                           shape: BoxShape.circle,
-                          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 8)],
+                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 8)],
                         ),
                         child: Icon(
                           sp.listening ? Icons.mic : Icons.mic_none,
@@ -245,6 +250,17 @@ class _SpeechPracticeScreenState extends State<SpeechPracticeScreen> {
                       const Text('Correct!', style: TextStyle(color: Colors.green, fontSize: 20))
                     else if (sp.lastRecognized.isNotEmpty)
                       const Text('Try again', style: TextStyle(color: Colors.red, fontSize: 18)),
+                    const SizedBox(height: 8),
+                    ElevatedButton(
+                      onPressed: _advanceToNext,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.deepPurple,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      child: const Text('Next'),
+                    ),
                   ],
                 ),
               ),

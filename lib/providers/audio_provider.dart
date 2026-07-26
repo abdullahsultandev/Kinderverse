@@ -1,12 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 class AudioProvider extends ChangeNotifier {
   static final AudioProvider _instance = AudioProvider._internal();
   factory AudioProvider() => _instance;
-  AudioProvider._internal();
+  AudioProvider._internal() {
+    _completeSubscription = _player.onPlayerComplete.listen((_) {
+      _isPlaying = false;
+      notifyListeners();
+    });
+  }
 
   final AudioPlayer _player = AudioPlayer();
+  late final StreamSubscription<void> _completeSubscription;
   bool _isPlaying = false;
 
   bool get isPlaying => _isPlaying;
@@ -17,11 +25,6 @@ class AudioProvider extends ChangeNotifier {
       await _player.play(AssetSource(assetPath));
       _isPlaying = true;
       notifyListeners();
-
-      _player.onPlayerComplete.listen((_) {
-        _isPlaying = false;
-        notifyListeners();
-      });
     } catch (e) {
       debugPrint('Error playing sound: $e');
     }
@@ -35,6 +38,7 @@ class AudioProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _completeSubscription.cancel();
     _player.dispose();
     super.dispose();
   }

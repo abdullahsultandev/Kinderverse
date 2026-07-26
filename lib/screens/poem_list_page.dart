@@ -11,35 +11,36 @@ class PoemListPage extends StatefulWidget {
   State<PoemListPage> createState() => _PoemListPageState();
 }
 
-class _PoemListPageState extends State<PoemListPage>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _bgController;
-
-
+class _PoemListPageState extends State<PoemListPage> {
   final TextEditingController _searchController = TextEditingController();
   List<Poem> filteredPoems = poems;
+  bool _didPrecacheThumbnails = false;
 
   @override
-  void initState() {
-    super.initState();
-    _bgController = AnimationController(
-      duration: const Duration(seconds: 20),
-      vsync: this,
-    )..repeat();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didPrecacheThumbnails) return;
+    _didPrecacheThumbnails = true;
+    for (final poem in poems) {
+      precacheImage(AssetImage(poem.thumbnailPath), context);
+    }
   }
 
   @override
   void dispose() {
-    _bgController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
   void _filterPoems(String query) {
     setState(() {
-      filteredPoems = poems
-          .where((poem) => poem.title.toLowerCase().contains(query.toLowerCase()))
-          .toList();
+      filteredPoems =
+          poems
+              .where(
+                (poem) =>
+                    poem.title.toLowerCase().contains(query.toLowerCase()),
+              )
+              .toList();
     });
   }
 
@@ -52,14 +53,20 @@ class _PoemListPageState extends State<PoemListPage>
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 16,
+                  horizontal: 8,
+                ),
                 child: Stack(
                   children: [
                     Align(
                       alignment: Alignment.centerLeft,
                       child: IconButton(
-                        icon: const Icon(Icons.arrow_back,
-                            color: Colors.deepPurple, size: 28),
+                        icon: const Icon(
+                          Icons.arrow_back,
+                          color: Colors.deepPurple,
+                          size: 28,
+                        ),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ),
@@ -103,55 +110,65 @@ class _PoemListPageState extends State<PoemListPage>
                   itemCount: filteredPoems.length,
                   itemBuilder: (context, index) {
                     final poem = filteredPoems[index];
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => PoemYouTubePage(poem: poem),
+                    return RepaintBoundary(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => PoemYouTubePage(poem: poem),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
                           ),
-                        );
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withAlpha((0.9 * 255).round()),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.deepPurpleAccent.withAlpha((0.2 * 255).round()),
-                              blurRadius: 10,
-                              offset: const Offset(4, 4),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.asset(
-                                poem.thumbnailPath,
-                                width: 130,
-                                height: 80,
-                                fit: BoxFit.cover,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withAlpha((0.9 * 255).round()),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.deepPurpleAccent.withAlpha(
+                                  (0.2 * 255).round(),
+                                ),
+                                blurRadius: 10,
+                                offset: const Offset(4, 4),
                               ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Text(
-                                poem.title,
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.deepPurple.shade700,
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.asset(
+                                  poem.thumbnailPath,
+                                  width: 130,
+                                  height: 80,
+                                  fit: BoxFit.cover,
                                 ),
                               ),
-                            ),
-                            const Icon(Icons.play_circle_fill,
-                                color: Colors.deepPurple, size: 32),
-                          ],
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Text(
+                                  poem.title,
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.deepPurple.shade700,
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.play_circle_fill,
+                                color: Colors.deepPurple,
+                                size: 32,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );

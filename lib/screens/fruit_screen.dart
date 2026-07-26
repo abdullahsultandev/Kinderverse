@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:provider/provider.dart';
 import '../data/fruit_data.dart';
 import '../providers/audio_provider.dart';
@@ -52,7 +53,7 @@ class FruitScreen extends StatelessWidget {
               Expanded(
                 child: GridView.builder(
                   padding: const EdgeInsets.all(16),
-                  cacheExtent: 500, // Precache items for smoother scrolling
+                  scrollCacheExtent: ScrollCacheExtent.pixels(500),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 3,
                     crossAxisSpacing: 16,
@@ -70,11 +71,13 @@ class FruitScreen extends StatelessWidget {
                         },
                         child: Container(
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.9),
+                            color: Colors.white.withValues(alpha: 0.9),
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.deepPurpleAccent.withOpacity(0.3),
+                                color: Colors.deepPurpleAccent.withValues(
+                                  alpha: 0.3,
+                                ),
                                 blurRadius: 8,
                                 offset: const Offset(4, 4),
                               ),

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/bubble_letter.dart';
 import '../providers/audio_provider.dart';
+import '../data/word_builder_data.dart';
 
 class WordGameScreen extends StatefulWidget {
   const WordGameScreen({super.key});
@@ -20,19 +21,9 @@ class _WordGameScreenState extends State<WordGameScreen>
   late final ConfettiController _confettiController;
   late final Ticker _ticker;
 
-  final List<Map<String, dynamic>> words = [
-    {'word': 'CAT', 'emoji': '🐱'},
-    {'word': 'DOG', 'emoji': '🐶'},
-    {'word': 'SUN', 'emoji': '☀️'},
-    {'word': 'CAR', 'emoji': '🚗'},
-    {'word': 'HAT', 'emoji': '🎩'},
-    {'word': 'BED', 'emoji': '🛏️'},
-    {'word': 'MOON', 'emoji': '🌙'},
-    {'word': 'BUG', 'emoji': '🐞'},
-    {'word': 'BEE', 'emoji': '🐝'},
-    {'word': 'STAR', 'emoji': '⭐️'},
-  ];
+  final List<Map<String, String>> words = wordBuilderWords;
 
+  late List<Map<String, String>> selectedWords;
   int currentIndex = 0;
   late List<String?> currentAnswer;
   late List<String> choices;
@@ -44,8 +35,11 @@ class _WordGameScreenState extends State<WordGameScreen>
   @override
   void initState() {
     super.initState();
-    _confettiController = ConfettiController(duration: const Duration(seconds: 1));
+    _confettiController = ConfettiController(
+      duration: const Duration(seconds: 1),
+    );
     _ticker = createTicker(_updateFloatingTiles)..start();
+    _selectRandomWords();
     _setupWord();
   }
 
@@ -56,8 +50,18 @@ class _WordGameScreenState extends State<WordGameScreen>
     super.dispose();
   }
 
+  void _selectRandomWords() {
+    final random = Random();
+    final validWords =
+        words.where((word) => word['word']!.length <= 5).toList();
+    final shuffled = List<Map<String, String>>.from(validWords)
+      ..shuffle(random);
+    selectedWords = shuffled.take(10).toList();
+    currentIndex = 0;
+  }
+
   void _setupWord() {
-    final word = words[currentIndex]['word'] as String;
+    final word = selectedWords[currentIndex]['word'] as String;
     currentAnswer = List<String?>.filled(word.length, null);
     choices = List.from(word.split(''))..shuffle();
     usedLetterIndices.clear();
@@ -129,7 +133,7 @@ class _WordGameScreenState extends State<WordGameScreen>
     final slot = currentAnswer.indexWhere((c) => c == null);
     if (slot == -1) return;
 
-    final needed = (words[currentIndex]['word'] as String)[slot];
+    final needed = (selectedWords[currentIndex]['word'] as String)[slot];
     if (tapped == needed) {
       setState(() {
         usedLetterIndices.add(idx);
@@ -145,7 +149,7 @@ class _WordGameScreenState extends State<WordGameScreen>
   }
 
   void _nextOrFinish() {
-    if (currentIndex < words.length - 1) {
+    if (currentIndex < selectedWords.length - 1) {
       currentIndex++;
       _setupWord();
     } else {
@@ -156,32 +160,34 @@ class _WordGameScreenState extends State<WordGameScreen>
   void _showFinalDialog() async {
     final audioProvider = context.read<AudioProvider>();
     await audioProvider.playSound('audio/congrats.mp3');
-    
+
     if (!mounted) return;
-    
+
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('🎊 Great Job!'),
-        content: const Text('You completed all the words!'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              currentIndex = 0;
-              _setupWord();
-            },
-            child: const Text('Play Again'),
+      builder:
+          (_) => AlertDialog(
+            title: const Text('🎊 Great Job!'),
+            content: const Text('You completed all the words!'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  currentIndex = 0;
+                  _selectRandomWords();
+                  _setupWord();
+                },
+                child: const Text('Play Again'),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final word = words[currentIndex]['word'] as String;
-    final emoji = words[currentIndex]['emoji'] as String;
+    final word = selectedWords[currentIndex]['word'] as String;
+    final emoji = selectedWords[currentIndex]['emoji'] as String;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -206,7 +212,11 @@ class _WordGameScreenState extends State<WordGameScreen>
                         Align(
                           alignment: Alignment.centerLeft,
                           child: IconButton(
-                            icon: const Icon(Icons.arrow_back, color: Colors.deepPurple, size: 28),
+                            icon: const Icon(
+                              Icons.arrow_back,
+                              color: Colors.deepPurple,
+                              size: 28,
+                            ),
                             onPressed: () => Navigator.pop(context),
                           ),
                         ),
@@ -228,28 +238,50 @@ class _WordGameScreenState extends State<WordGameScreen>
                   Text(
                     '$emoji $word',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.deepPurple),
+                    style: const TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.deepPurple,
+                    ),
                   ),
                   SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(word.length, (i) {
-                      return Container(
-                        margin: EdgeInsets.all(8),
-                        width: 60,
-                        height: 60,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          border: Border.all(color: Colors.deepPurple),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          currentAnswer[i] ?? '',
-                          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.deepPurple),
-                        ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final tileMargin = 8.0;
+                      final maxTiles = word.length;
+                      final totalMargin = tileMargin * 2 * maxTiles;
+                      final availableWidth = constraints.maxWidth - totalMargin;
+                      final tileSize =
+                          availableWidth > 0
+                              ? (availableWidth / maxTiles).clamp(48.0, 60.0)
+                              : 48.0;
+
+                      return Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: tileMargin,
+                        runSpacing: 8,
+                        children: List.generate(word.length, (i) {
+                          return Container(
+                            width: tileSize,
+                            height: tileSize,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border: Border.all(color: Colors.deepPurple),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              currentAnswer[i] ?? '',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.deepPurple,
+                              ),
+                            ),
+                          );
+                        }),
                       );
-                    }),
+                    },
                   ),
                 ],
               ),
@@ -274,12 +306,21 @@ class _WordGameScreenState extends State<WordGameScreen>
                           border: Border.all(color: Colors.deepPurple),
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
-                            BoxShadow(color: Colors.deepPurpleAccent.withAlpha((0.3 * 255).round()), blurRadius: 6),
+                            BoxShadow(
+                              color: Colors.deepPurpleAccent.withAlpha(
+                                (0.3 * 255).round(),
+                              ),
+                              blurRadius: 6,
+                            ),
                           ],
                         ),
                         child: Text(
                           choices[i],
-                          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.deepPurple),
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.deepPurple,
+                          ),
                         ),
                       ),
                     ),
@@ -330,9 +371,10 @@ class _ShakeableTileState extends State<ShakeableTile> {
         children: [
           Container(
             decoration: BoxDecoration(
-              border: (_shaking && !_showCross)
-                  ? Border.all(color: Colors.red, width: 3)
-                  : null,
+              border:
+                  (_shaking && !_showCross)
+                      ? Border.all(color: Colors.red, width: 3)
+                      : null,
               borderRadius: BorderRadius.circular(12),
             ),
             child: widget.child,
@@ -363,15 +405,24 @@ class _CrossPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final strokeWidth = 4.0;
-    final paint = Paint()
-      ..color = Colors.red
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
+    final paint =
+        Paint()
+          ..color = Colors.red
+          ..strokeWidth = strokeWidth
+          ..strokeCap = StrokeCap.round;
 
     final margin = strokeWidth / 2;
 
-    canvas.drawLine(Offset(margin, margin), Offset(size.width - margin, size.height - margin), paint);
-    canvas.drawLine(Offset(size.width - margin, margin), Offset(margin, size.height - margin), paint);
+    canvas.drawLine(
+      Offset(margin, margin),
+      Offset(size.width - margin, size.height - margin),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(size.width - margin, margin),
+      Offset(margin, size.height - margin),
+      paint,
+    );
   }
 
   @override

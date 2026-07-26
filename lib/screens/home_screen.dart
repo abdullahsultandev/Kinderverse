@@ -1,7 +1,9 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:learn_play_app/screens/fruit_screen.dart';
+import 'package:learn_play_app/screens/privacy_policy_screen.dart';
+import 'package:learn_play_app/screens/tic_tac_toe_screen.dart';
+import 'package:learn_play_app/screens/odd_one_out_screen.dart';
 import 'package:learn_play_app/widgets/animated_background.dart';
 import 'abc_tracing_screen.dart';
 import 'alphabet_screen.dart';
@@ -14,9 +16,29 @@ import 'speech_practice_screen.dart';
 import '../data/speech_practice_data.dart';
 import '../services/haptic_service.dart';
 import '../utils/custom_page_transitions.dart';
+import '../utils/performance_utils.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _didStartBackgroundWarmup = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didStartBackgroundWarmup) return;
+    _didStartBackgroundWarmup = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      PerformanceUtils.precacheLessonImages(context);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -29,7 +51,6 @@ class HomeScreen extends StatelessWidget {
               height: MediaQuery.of(context).size.height * 0.14,
               fit: BoxFit.contain,
             ),
-
             const SizedBox(height: 20),
             Expanded(
               child: SingleChildScrollView(
@@ -47,7 +68,7 @@ class HomeScreen extends StatelessWidget {
                             child: _tile(
                                   context,
                                   'Alphabets',
-                                  const AlphabetScreen(),
+                                  (_) => const AlphabetScreen(),
                                   'assets/images/alphabets.png',
                                   Colors.orange,
                                 )
@@ -60,7 +81,7 @@ class HomeScreen extends StatelessWidget {
                             child: _tile(
                                   context,
                                   'Numbers',
-                                  const NumberScreen(),
+                                  (_) => const NumberScreen(),
                                   'assets/images/numbers.png',
                                   Colors.green,
                                 )
@@ -80,7 +101,7 @@ class HomeScreen extends StatelessWidget {
                             child: _tile(
                                   context,
                                   'Fruits',
-                                  const FruitScreen(),
+                                  (_) => const FruitScreen(),
                                   'assets/images/fruits.png',
                                   Colors.red,
                                 )
@@ -93,7 +114,7 @@ class HomeScreen extends StatelessWidget {
                             child: _tile(
                                   context,
                                   'ABC Tracing',
-                                  const ABCTracingScreen(),
+                                  (_) => const ABCTracingScreen(),
                                   'assets/images/tracing.png',
                                   const Color(0xFF5FA2A0),
                                 )
@@ -113,7 +134,7 @@ class HomeScreen extends StatelessWidget {
                             child: _tile(
                                   context,
                                   'Quiz',
-                                  const QuizScreen(),
+                                  (_) => const QuizScreen(),
                                   'assets/images/quiz.png',
                                   Colors.purple,
                                 )
@@ -126,7 +147,7 @@ class HomeScreen extends StatelessWidget {
                             child: _tile(
                                   context,
                                   'Rewards',
-                                  const RewardsScreen(),
+                                  (_) => const RewardsScreen(),
                                   'assets/images/rewards.png',
                                   Colors.red,
                                 )
@@ -146,7 +167,7 @@ class HomeScreen extends StatelessWidget {
                             child: _tile(
                                   context,
                                   'Build Words',
-                                  const WordGameScreen(),
+                                  (_) => const WordGameScreen(),
                                   'assets/images/build_words.png',
                                   Colors.blue,
                                 )
@@ -159,7 +180,7 @@ class HomeScreen extends StatelessWidget {
                             child: _tile(
                                   context,
                                   'Poems',
-                                  const PoemListPage(),
+                                  (_) => const PoemListPage(),
                                   'assets/images/poems.png',
                                   Colors.pink,
                                 )
@@ -171,7 +192,6 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    // Speech Practice row
                     SizedBox(
                       height: 140,
                       child: Row(
@@ -180,7 +200,7 @@ class HomeScreen extends StatelessWidget {
                             child: _tile(
                                   context,
                                   'Speech Practice',
-                                  SpeechPracticeScreen(
+                                  (_) => SpeechPracticeScreen(
                                     label: speechItems.first.label,
                                     imageAsset: speechItems.first.imageAsset,
                                   ),
@@ -192,7 +212,51 @@ class HomeScreen extends StatelessWidget {
                                 .slideX(begin: -0.2, end: 0),
                           ),
                           const SizedBox(width: 16),
-                          const Expanded(child: SizedBox()),
+                          Expanded(
+                            child: _tile(
+                                  context,
+                                  'Tic Tac Toe',
+                                  (_) => const TicTacToeScreen(),
+                                  'assets/images/tictac.png',
+                                  Colors.deepOrange,
+                                )
+                                .animate()
+                                .fadeIn(duration: 400.ms, delay: 700.ms)
+                                .slideX(begin: 0.2, end: 0),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 140,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _tile(
+                                  context,
+                                  'Odd One Out',
+                                  (_) => const OddOneOutScreen(),
+                                  'assets/images/oddoneout.png',
+                                  Colors.blueAccent,
+                                )
+                                .animate()
+                                .fadeIn(duration: 400.ms, delay: 1000.ms)
+                                .slideX(begin: -0.2, end: 0),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _tile(
+                                  context,
+                                  'Privacy Policy',
+                                  (_) => const PrivacyPolicyScreen(),
+                                  'assets/images/privacy_policy.png',
+                                  Colors.deepPurpleAccent,
+                                )
+                                .animate()
+                                .fadeIn(duration: 400.ms, delay: 1100.ms)
+                                .slideX(begin: 0.2, end: 0),
+                          ),
                         ],
                       ),
                     ),
@@ -210,7 +274,7 @@ class HomeScreen extends StatelessWidget {
   Widget _tile(
     BuildContext context,
     String title,
-    Widget screen,
+    WidgetBuilder screenBuilder,
     String imagePath,
     Color color, {
     Widget? leading,
@@ -221,77 +285,69 @@ class HomeScreen extends StatelessWidget {
           HapticService.medium(); // Add haptic feedback
           NavigationHelper.scaleToPage(
             context,
-            screen,
+            screenBuilder(context),
           ); // Smooth scale transition
         },
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withOpacity(0.25),
-                    Colors.white.withOpacity(0.15),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.3),
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withOpacity(0.3),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withValues(alpha: 0.45),
+                  Colors.white.withValues(alpha: 0.25),
                 ],
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (leading != null)
-                    SizedBox(
-                      height: 64,
-                      width: 64,
-                      child: Center(child: leading),
-                    )
-                  else
-                    Image.asset(
-                      imagePath,
-                      height: 64,
-                      width: 64,
-                      fit: BoxFit.contain,
-                    ),
-                  const SizedBox(height: 8),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: color,
-                      shadows: [
-                        Shadow(
-                          color: Colors.white.withOpacity(0.5),
-                          offset: const Offset(0, 1),
-                          blurRadius: 2,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.35),
+                width: 1.5,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.22),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (leading != null)
+                  SizedBox(
+                    height: 64,
+                    width: 64,
+                    child: Center(child: leading),
+                  )
+                else
+                  Image.asset(
+                    imagePath,
+                    height: 64,
+                    width: 64,
+                    fit: BoxFit.contain,
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                    shadows: [
+                      Shadow(
+                        color: Colors.white.withValues(alpha: 0.5),
+                        offset: const Offset(0, 1),
+                        blurRadius: 2,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),

@@ -1,12 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../data/alphabet_data.dart';
+import '../data/fruit_data.dart';
 
 /// Utility class for performance optimizations
 class PerformanceUtils {
-  /// Precache all app images to prevent loading delays
+  static const List<String> homeImagePaths = [
+    'assets/images/app_icon.png',
+    'assets/images/learn_and_play.png',
+    'assets/images/alphabets.png',
+    'assets/images/numbers.png',
+    'assets/images/fruits.png',
+    'assets/images/tracing.png',
+    'assets/images/quiz.png',
+    'assets/images/rewards.png',
+    'assets/images/build_words.png',
+    'assets/images/poems.png',
+    'assets/images/mic.png',
+    'assets/images/tictac.png',
+    'assets/images/oddoneout.png',
+    'assets/images/privacy_policy.png',
+  ];
+
+  static List<String> get lessonImagePaths => [
+    ...alphabets.map((letter) => letter.imagePath),
+    ...fruits.map((fruit) => fruit.imagePath),
+    ...List.generate(50, (i) => 'assets/images/${i + 1}.png'),
+  ];
+
+  /// Precache home images first so the first navigations feel responsive.
+  static Future<void> precacheHomeImages(BuildContext context) {
+    return precacheImages(context, homeImagePaths);
+  }
+
+  /// Warm lesson images in the background after the app has opened.
+  static Future<void> precacheLessonImages(BuildContext context) {
+    return precacheImages(context, lessonImagePaths);
+  }
+
+  static Future<void> precacheImages(
+    BuildContext context,
+    Iterable<String> imagePaths,
+  ) async {
+    for (final path in imagePaths.toSet()) {
+      if (!context.mounted) return;
+      try {
+        await precacheImage(AssetImage(path), context);
+      } catch (e) {
+        debugPrint('Could not precache $path: $e');
+      }
+    }
+  }
+
+  /// Kept for existing callers.
   static Future<void> precacheAppImages(BuildContext context) async {
-    final imagePaths = [
-      // Home screen tiles
+    await precacheImages(context, [
       'assets/images/alphabets.png',
       'assets/images/numbers.png',
       'assets/images/fruits.png',
@@ -17,21 +65,8 @@ class PerformanceUtils {
       'assets/images/poems.png',
       'assets/images/mic.png',
       'assets/images/learn_and_play.png',
-
-      // Alphabets (a-z)
-      ...List.generate(
-        26,
-        (i) => 'assets/images/${String.fromCharCode(97 + i)}.png',
-      ),
-
-      // Numbers (0-10)
-      ...List.generate(11, (i) => 'assets/images/$i.png'),
-    ];
-
-    // Precache all images in parallel for faster loading
-    await Future.wait(
-      imagePaths.map((path) => precacheImage(AssetImage(path), context)),
-    );
+      ...lessonImagePaths,
+    ]);
   }
 
   /// Check if asset exists (optional validation)

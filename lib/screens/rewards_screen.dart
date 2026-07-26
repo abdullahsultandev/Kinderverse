@@ -195,7 +195,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                                 final date = DateTime.parse(entry['date']).toLocal();
                                 final hour12 = date.hour % 12 == 0 ? 12 : date.hour % 12;
                                 final ampm = date.hour >= 12 ? 'PM' : 'AM';
-                                final timeStr = '${date.day}/${date.month}/${date.year} ${hour12}:${date.minute.toString().padLeft(2, '0')} $ampm';
+                                final timeStr = '${date.day}/${date.month}/${date.year} $hour12:${date.minute.toString().padLeft(2, '0')} $ampm';
 
                                 return Container(
                                   margin: EdgeInsets.symmetric(vertical: 6),
